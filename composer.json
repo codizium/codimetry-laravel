@@ -1,0 +1,39 @@
+{
+    "name": "codizium/codimetry-laravel",
+    "description": "Report a Laravel application's health, scheduled tasks and releases to Codimetry.",
+    "type": "library",
+    "license": "proprietary",
+    "keywords": [
+        "laravel",
+        "monitoring",
+        "health-check",
+        "cron",
+        "codimetry"
+    ],
+    "require": {
+        "php": "^8.2",
+        "guzzlehttp/guzzle": "^7.8",
+        "illuminate/cache": "^11.0|^12.0",
+        "illuminate/console": "^11.0|^12.0",
+        "illuminate/database": "^11.0|^12.0",
+        "illuminate/http": "^11.0|^12.0",
+        "illuminate/queue": "^11.0|^12.0",
+        "illuminate/support": "^11.0|^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Codizium\\Codimetry\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Codizium\\Codimetry\\CodimetryServiceProvider"
+            ],
+            "aliases": {
+                "Codimetry": "Codizium\\Codimetry\\Facades\\Codimetry"
+            }
+        }
+    },
+    "minimum-stability": "stable"
+}
