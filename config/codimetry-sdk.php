@@ -38,6 +38,23 @@ return [
         ],
     ],
 
+    'errors' => [
+        // Send exceptions Laravel reports (needs a key with the `errors` scope). Whatever Laravel
+        // does not report (validation errors, 404s, auth failures) is not sent either.
+        'enabled' => env('CODIMETRY_ERRORS', true),
+        // 0.0–1.0: the share of exceptions to send, for very noisy apps.
+        'sample_rate' => (float) env('CODIMETRY_ERRORS_SAMPLE_RATE', 1.0),
+        // Exception classes (and their subclasses) never sent.
+        'ignore' => [],
+    ],
+
+    'logs' => [
+        // The `codimetry` log channel (needs a key with the `logs` scope). Add it to your stack:
+        // LOG_STACK=single,codimetry. Lines are sent in batches; Codimetry masks secrets.
+        'level' => env('CODIMETRY_LOG_LEVEL', 'debug'),
+        'batch' => (int) env('CODIMETRY_LOG_BATCH', 100),
+    ],
+
     'schedule' => [
         // Ping a check-in when each scheduled task starts, finishes or fails.
         'monitor' => true,

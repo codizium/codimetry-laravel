@@ -5,6 +5,8 @@ Reports a Laravel application's health, scheduled tasks and deployments to [Codi
 - **Health** every minute: database, cache, queue (backlog, oldest job, failures in the last hour), scheduler, optional SMTP, and any checks you add.
 - **Scheduled tasks** become Codimetry check-ins automatically. Codimetry knows each cron expression, so it alerts when a run is late or fails.
 - **Releases**: one command at the end of a deploy puts a marker in Codimetry.
+- **Errors**: every exception Laravel reports is sent to Codimetry, grouped into issues with the stack trace, the code around each frame and the release it happened in.
+- **Logs**: add the `codimetry` channel to your log stack and your log lines become searchable in Codimetry next to the server's own logs.
 
 Works on shared hosting (cPanel) too: all it needs is the scheduler's cron entry and outbound HTTPS.
 
@@ -14,7 +16,7 @@ Works on shared hosting (cPanel) too: all it needs is the scheduler's cron entry
 composer require codizium/codimetry-laravel
 ```
 
-In Codimetry, open the project, create an API key for the environment (scopes: `health`, `check-ins`, `check-ins:write`, `releases`), and add it to `.env`:
+In Codimetry, open the project, create an API key for the environment (scopes: `health`, `check-ins`, `check-ins:write`, `releases`, `errors`, `logs`), and add it to `.env`:
 
 ```dotenv
 CODIMETRY_URL=https://codimetry.example.com
@@ -30,6 +32,37 @@ php artisan codimetry:sync-schedule
 ```
 
 That's it. The package adds `codimetry:report` to your schedule every minute, so make sure `php artisan schedule:run` runs every minute from cron.
+
+## Errors
+
+With a key that has the `errors` scope, exceptions are reported automatically through Laravel's exception handler. Anything Laravel doesn't report, such as validation errors, 404s and authentication failures, isn't sent either. `$this->reportable()` and `dontReport` rules in your app apply first.
+
+- **Web requests** send after the response has gone out, so users don't wait. Console commands and queue jobs send at once.
+- **Failures are harmless:** a report never throws and never retries. If Codimetry is unreachable, the exception is still in your own log.
+- **Rate cap:** the same exception from the same place is sent once per request or job, and at most 20 errors per request or job.
+- **Privacy:** request bodies, cookies and local variables are never collected. Codimetry also removes credentials and personal data (emails, IP addresses) before storing anything.
+
+```dotenv
+CODIMETRY_ERRORS=false              # switch it off
+CODIMETRY_ERRORS_SAMPLE_RATE=0.25   # send a quarter, for very noisy apps
+```
+
+To skip exception classes, publish the config and list them under `errors.ignore`.
+
+## Logs
+
+With a key that has the `logs` scope, add the `codimetry` channel to your stack. Nothing else is needed: the package defines the channel for you.
+
+```dotenv
+LOG_STACK=single,codimetry
+CODIMETRY_LOG_LEVEL=info   # optional; the default sends everything (debug and up)
+```
+
+- **Batched:** lines are sent 100 at a time, and whatever is left when a request, job or command ends. Web requests send after the response has gone out.
+- **Failures are harmless:** sending never throws, never retries and never logs about itself. Your `single` channel still has every line.
+- **What is sent:** the message, level, channel, context (exceptions as one line of text) and the host name. Codimetry masks passwords, tokens and keys before storing anything, and keeps logs for 14 days.
+
+If your app runs on a server with the Codimetry agent, you can ship `storage/logs/*.log` from there instead (Servers → Log sources), and skip the channel.
 
 ## Custom checks
 

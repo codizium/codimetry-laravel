@@ -14,7 +14,10 @@ use Illuminate\Support\Str;
  */
 class Client
 {
-    public const VERSION = '0.1.0';
+    public const VERSION = '0.2.0';
+
+    /** Marks the SDK's own error reports, so a Codimetry that fails to take one never reports that too. */
+    public const REPORT_HEADER = 'X-Codimetry-Error-Report';
 
     public function __construct(private Factory $http, private array $config) {}
 
@@ -50,9 +53,26 @@ class Client
         return $this->request()->post('releases', array_filter($release, fn ($v) => $v !== null && $v !== ''));
     }
 
-    private function request(int $retries = 2): PendingRequest
+    /** @param  array<string, mixed>  $event  a Codimetry error event */
+    public function error(array $event): Response
     {
-        $timeout = (float) ($this->config['timeout'] ?? 5);
+        // Sent from inside a failing request or job: one short attempt, never a retry loop.
+        return $this->request(retries: 0, timeout: min(2.0, (float) ($this->config['timeout'] ?? 5)))
+            ->withHeaders([self::REPORT_HEADER => '1'])
+            ->post('errors', $event);
+    }
+
+    /** @param  list<array<string, mixed>>  $lines */
+    public function logs(array $lines): Response
+    {
+        return $this->request(retries: 0, timeout: min(2.0, (float) ($this->config['timeout'] ?? 5)))
+            ->withHeaders([self::REPORT_HEADER => '1'])
+            ->post('logs', ['logs' => $lines]);
+    }
+
+    private function request(int $retries = 2, ?float $timeout = null): PendingRequest
+    {
+        $timeout ??= (float) ($this->config['timeout'] ?? 5);
 
         return $this->http
             ->baseUrl(rtrim((string) $this->config['url'], '/').'/api/v1')
